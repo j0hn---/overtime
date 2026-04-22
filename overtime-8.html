@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0d0d0d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="残業計算" />
+  <title>残業時間 計算</title>
+  <!-- Apple touch icon (set via JS after page load) -->
+
+  <!-- PWA Manifest (inline via JS) -->
+  <link rel="manifest" href="#" id="manifest-placeholder" />
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;700&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: #0d0d0d;
+      color: #f0f0f0;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      padding: max(env(safe-area-inset-top), 1.2rem) 1rem max(env(safe-area-inset-bottom), 0.8rem);
+      gap: 0.5rem;
+    }
+
+    .header {
+      flex-shrink: 0;
+      padding-bottom: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .header-icon {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .header-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .header-text { flex: 1; }
+
+    .header-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.25em;
+      color: #555;
+      text-transform: uppercase;
+      margin-bottom: 0.2rem;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #f0f0f0;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .rows {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 0.7rem 1rem;
+      transition: border-color 0.2s;
+    }
+
+    .row.active { border-color: #2a5c3a; }
+
+    .time-label { min-width: 48px; }
+
+    .time-label .main {
+      font-family: 'DM Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e0e0e0;
+    }
+
+    .time-label .sub {
+      font-size: 0.68rem;
+      color: #555;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .times {
+      color: #444;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .count-input {
+      width: 60px;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #888;
+      font-family: 'DM Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 0.35rem 0.2rem;
+      outline: none;
+      transition: border-color 0.2s, color 0.2s;
+      -webkit-appearance: none;
+    }
+
+    .count-input.has-value {
+      border-color: #3a6b4a;
+      color: #6be08a;
+    }
+
+    .kai { color: #555; font-size: 0.85rem; }
+
+    .subtotal {
+      margin-left: auto;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.88rem;
+      color: #333;
+      font-weight: 600;
+      transition: color 0.2s;
+      white-space: nowrap;
+    }
+
+    .subtotal.active { color: #9de0b0; }
+
+    /* Total */
+    .total-card {
+      flex-shrink: 0;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 14px;
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .total-card.active {
+      background: #0e1e14;
+      border-color: #2a5c3a;
+    }
+
+    .total-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      color: #555;
+      text-transform: uppercase;
+      margin-bottom: 0.2rem;
+    }
+
+    .total-hm {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #333;
+      transition: color 0.3s;
+    }
+
+    .total-hm.active { color: #6be08a; }
+
+    .decimal-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.13em;
+      color: #444;
+      text-transform: uppercase;
+      margin-bottom: 0.2rem;
+      text-align: right;
+    }
+
+    .decimal-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #2a2a2a;
+      text-align: right;
+      transition: color 0.3s;
+    }
+
+    .decimal-val.active { color: #4aaa6a; }
+
+    .reset-btn {
+      flex-shrink: 0;
+      width: 100%;
+      background: transparent;
+      border: 1px solid #2a2a2a;
+      border-radius: 10px;
+      color: #555;
+      padding: 0.55rem;
+      cursor: pointer;
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      font-family: 'DM Sans', sans-serif;
+      visibility: hidden;
+    }
+
+    .reset-btn.visible { visibility: visible; }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+          <defs>
+            <radialGradient id="hbg" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#2a6b4a"/>
+              <stop offset="100%" stop-color="#0d3324"/>
+            </radialGradient>
+          </defs>
+          <rect width="512" height="512" rx="110" fill="url(#hbg)"/>
+          <circle cx="256" cy="248" r="158" fill="none" stroke="#4ade9a" stroke-width="10" opacity="0.35"/>
+          <circle cx="256" cy="248" r="130" fill="#0a2218" opacity="0.7"/>
+          <line x1="256" y1="132" x2="256" y2="152" stroke="#4ade9a" stroke-width="10" stroke-linecap="round"/>
+          <line x1="256" y1="344" x2="256" y2="364" stroke="#2a7a52" stroke-width="6" stroke-linecap="round"/>
+          <line x1="140" y1="248" x2="160" y2="248" stroke="#2a7a52" stroke-width="6" stroke-linecap="round"/>
+          <line x1="352" y1="248" x2="372" y2="248" stroke="#2a7a52" stroke-width="6" stroke-linecap="round"/>
+          <line x1="256" y1="248" x2="256" y2="152" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+          <line x1="256" y1="248" x2="196" y2="306" stroke="#4ade9a" stroke-width="13" stroke-linecap="round"/>
+          <circle cx="256" cy="248" r="11" fill="#4ade9a"/>
+          <text x="256" y="430" text-anchor="middle" font-family="serif" font-size="48" font-weight="bold" fill="#4ade9a" opacity="0.9">残業</text>
+        </svg>
+      </div>
+      <div class="header-text">
+        <div class="header-label">Overtime Calculator</div>
+        <h1>残業時間 計算アプリ</h1>
+      </div>
+    </div>
+
+    <div class="rows" id="rows"></div>
+
+    <div class="total-card" id="totalCard">
+      <div>
+        <div class="total-label">合計残業時間</div>
+        <div class="total-hm" id="totalHM">—</div>
+      </div>
+      <div>
+        <div class="decimal-label">小数</div>
+        <div class="decimal-val" id="totalDec">— h</div>
+      </div>
+    </div>
+
+    <button class="reset-btn" id="resetBtn" onclick="reset()">リセット</button>
+  </div>
+
+  <script>
+    const SLOTS = [
+      { label: "15分", decimal: 0.25, fraction: "0.25" },
+      { label: "30分", decimal: 0.5,  fraction: "0.5"  },
+      { label: "45分", decimal: 0.75, fraction: "0.75" },
+      { label: "60分", decimal: 1.0,  fraction: "1.0"  },
+    ];
+
+    const counts = [0, 0, 0, 0];
+
+    // Build rows
+    const rowsEl = document.getElementById("rows");
+    SLOTS.forEach((slot, i) => {
+      rowsEl.innerHTML += `
+        <div class="row" id="row${i}">
+          <div class="time-label">
+            <div class="main">${slot.label}</div>
+            <div class="sub">= ${slot.fraction}</div>
+          </div>
+          <div class="times">×</div>
+          <input
+            class="count-input"
+            id="input${i}"
+            type="number"
+            min="0"
+            inputmode="numeric"
+            placeholder="0"
+            oninput="handleInput(${i}, this.value)"
+          />
+          <div class="kai">回</div>
+          <div class="subtotal" id="sub${i}">—</div>
+        </div>
+      `;
+    });
+
+    function handleInput(i, val) {
+      const n = Math.max(0, parseInt(val) || 0);
+      counts[i] = n;
+      update();
+    }
+
+    function update() {
+      const total = counts.reduce((s, c, i) => s + c * SLOTS[i].decimal, 0);
+      const totalMin = Math.round(total * 60);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      const hasAny = total > 0;
+
+      SLOTS.forEach((slot, i) => {
+        const inp = document.getElementById(`input${i}`);
+        const sub = document.getElementById(`sub${i}`);
+        const row = document.getElementById(`row${i}`);
+        const active = counts[i] > 0;
+        inp.classList.toggle("has-value", active);
+        row.classList.toggle("active", active);
+        sub.textContent = active ? `${fmt(counts[i] * slot.decimal)} h` : "—";
+        sub.classList.toggle("active", active);
+      });
+
+      const totalCard = document.getElementById("totalCard");
+      const totalHM = document.getElementById("totalHM");
+      const totalDec = document.getElementById("totalDec");
+      const resetBtn = document.getElementById("resetBtn");
+
+      totalCard.classList.toggle("active", hasAny);
+      totalHM.classList.toggle("active", hasAny);
+      totalDec.classList.toggle("active", hasAny);
+      resetBtn.classList.toggle("visible", hasAny);
+
+      totalHM.textContent = hasAny ? `${h}時間 ${m}分` : "—";
+      totalDec.textContent = hasAny ? `${fmt(total)} h` : "— h";
+    }
+
+    function reset() {
+      counts.fill(0);
+      SLOTS.forEach((_, i) => {
+        document.getElementById(`input${i}`).value = "";
+      });
+      update();
+    }
+
+    function fmt(v) { return Math.round(v * 100) / 100; }
+
+    // Inline SVG icon as data URI
+    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><radialGradient id="bg" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#2a6b4a"/><stop offset="100%" stop-color="#0d3324"/></radialGradient></defs><rect width="512" height="512" rx="110" fill="url(#bg)"/><circle cx="256" cy="248" r="158" fill="none" stroke="#4ade9a" stroke-width="10" opacity="0.35"/><circle cx="256" cy="248" r="130" fill="#0a2218" opacity="0.7"/><line x1="256" y1="132" x2="256" y2="152" stroke="#4ade9a" stroke-width="10" stroke-linecap="round"/><line x1="256" y1="344" x2="256" y2="364" stroke="#2a7a52" stroke-width="6" stroke-linecap="round"/><line x1="140" y1="248" x2="160" y2="248" stroke="#2a7a52" stroke-width="6" stroke-linecap="round"/><line x1="352" y1="248" x2="372" y2="248" stroke="#2a7a52" stroke-width="6" stroke-linecap="round"/><line x1="256" y1="248" x2="256" y2="152" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/><line x1="256" y1="248" x2="196" y2="306" stroke="#4ade9a" stroke-width="13" stroke-linecap="round"/><circle cx="256" cy="248" r="11" fill="#4ade9a"/><text x="256" y="430" text-anchor="middle" font-family="serif" font-size="48" font-weight="bold" fill="#4ade9a" opacity="0.9">残業</text></svg>`;
+    const svgDataUri = "data:image/svg+xml," + encodeURIComponent(svgIcon);
+
+    // Set apple-touch-icon for iOS home screen
+    const appleIcon = document.createElement("link");
+    appleIcon.rel = "apple-touch-icon";
+    appleIcon.href = svgDataUri;
+    document.head.appendChild(appleIcon);
+
+    // Inline PWA manifest
+    const manifest = {
+      name: "残業時間 計算",
+      short_name: "残業計算",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0d3324",
+      theme_color: "#2a6b4a",
+      icons: [
+        { src: svgDataUri, sizes: "192x192", type: "image/svg+xml" },
+        { src: svgDataUri, sizes: "512x512", type: "image/svg+xml" }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+    document.getElementById("manifest-placeholder").href = URL.createObjectURL(blob);
+
+    // Service Worker for offline
+    if ("serviceWorker" in navigator) {
+      const sw = `
+        self.addEventListener('install', e => {
+          e.waitUntil(
+            caches.open('overtime-v1').then(c => c.addAll(['/']))
+          );
+        });
+        self.addEventListener('fetch', e => {
+          e.respondWith(
+            caches.match(e.request).then(r => r || fetch(e.request))
+          );
+        });
+      `;
+      const swBlob = new Blob([sw], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob));
+    }
+  </script>
+</body>
+</html>
